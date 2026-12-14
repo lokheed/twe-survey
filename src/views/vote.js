@@ -77,6 +77,7 @@ function thanksPage({ event, stop, questions, vote, rated, total, already }) {
     ${vote ? html`<ul class="myvote">${questions.map((q) => vote[q.key] ? html`<li><span>${q.name}</span>${starsDisplay(vote[q.key])}</li>` : '')}</ul>` : ''}
     ${progress(rated, total)}
   </section>
+  <a class="btn-donate" href="https://tickets.theaterwestend.com/give" rel="noopener">Donate to Theater West End</a>
   <a class="btn-secondary" href="https://theaterwestend.com/" rel="noopener">See what's on stage at TWE</a>`;
   return attendeePage({ title: `Thanks! · TWE Wine Walk`, body });
 }

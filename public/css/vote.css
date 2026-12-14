@@ -150,6 +150,22 @@ body.attendee {
 }
 .btn-vote.is-sending { opacity: .7; pointer-events: none; }
 
+.btn-donate {
+  display: block;
+  text-align: center;
+  margin: 18px 0 0;
+  padding: 17px 15px;
+  border-radius: 12px;
+  background: var(--yellow);
+  color: var(--ink);
+  font-weight: 800;
+  font-size: 1.05rem;
+  text-decoration: none;
+  box-shadow: 0 3px 0 var(--ink);
+}
+.btn-donate:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--ink); }
+.btn-donate + .btn-secondary { margin-top: 12px; }
+
 .btn-secondary {
   display: block;
   text-align: center;
