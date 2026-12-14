@@ -2,7 +2,7 @@
 const express = require('express');
 const QRCode = require('qrcode');
 const config = require('../config');
-const { db, q, newStopCode, eventQuestions, QUESTION_KEYS } = require('../db');
+const { db, q, transaction, newStopCode, eventQuestions, QUESTION_KEYS } = require('../db');
 const { votingState, nowEastern } = require('../time');
 const { computeResults } = require('../scoring');
 const { createZip } = require('../zip');
@@ -110,7 +110,7 @@ function upsertBusiness(name, address) {
   return q.insertBusiness.run(name, address || '').lastInsertRowid;
 }
 
-const addStopTx = db.transaction((eventId, name, address) => {
+const addStopTx = transaction((eventId, name, address) => {
   const businessId = upsertBusiness(name, address);
   if (db.prepare('SELECT 1 FROM stops WHERE event_id = ? AND business_id = ?').get(eventId, businessId)) {
     return false;
@@ -191,7 +191,7 @@ router.post('/events', form, (req, res) => {
     return res.status(400).send(String(views.newEventPage({ previousEvents, values, message: { type: 'error', text: error } })));
   }
   const copyFrom = intParam(req.body.copy_from);
-  const id = db.transaction(() => {
+  const id = transaction(() => {
     const newId = q.insertEvent.run(values).lastInsertRowid;
     if (copyFrom) {
       for (const s of q.stopsForEvent.all(copyFrom)) {
@@ -275,7 +275,7 @@ router.post('/events/:id/stops/bulk', form, (req, res) => {
   const lines = String(req.body.lines || '').split(/\r?\n/).map((l) => l.trim()).filter(Boolean).slice(0, 100);
   let added = 0;
   let skipped = 0;
-  db.transaction(() => {
+  transaction(() => {
     for (const line of lines) {
       const [rawName, ...rest] = line.split('|');
       const name = rawName.trim().slice(0, 120);
@@ -296,7 +296,7 @@ router.post('/stops/:id/move', form, (req, res) => {
   const j = req.body.dir === 'up' ? i - 1 : i + 1;
   if (j >= 0 && j < stops.length) {
     [stops[i], stops[j]] = [stops[j], stops[i]];
-    db.transaction(() => stops.forEach((s, idx) => q.setSort.run(idx + 1, s.id)))();
+    transaction(() => stops.forEach((s, idx) => q.setSort.run(idx + 1, s.id)))();
   }
   res.redirect(303, `/admin/events/${stop.event_id}`);
 });

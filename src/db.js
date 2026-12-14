@@ -1,13 +1,44 @@
 'use strict';
 const path = require('path');
 const crypto = require('crypto');
-const Database = require('better-sqlite3');
+// Node's built-in SQLite (node:sqlite, Node >= 22.13): no native module to compile.
+const { DatabaseSync } = require('node:sqlite');
 const config = require('./config');
 
-const db = new Database(path.join(config.DATA_DIR, 'poll.db'));
-db.pragma('journal_mode = WAL');
-db.pragma('foreign_keys = ON');
-db.pragma('busy_timeout = 5000');
+const db = new DatabaseSync(path.join(config.DATA_DIR, 'poll.db'));
+db.exec(`
+  PRAGMA journal_mode = WAL;
+  PRAGMA foreign_keys = ON;
+  PRAGMA busy_timeout = 5000;
+`);
+
+/**
+ * Wrap fn so it runs inside a transaction (commit on return, roll back on throw).
+ * Nested calls join the outer transaction.
+ */
+let txDepth = 0;
+function transaction(fn) {
+  return (...args) => {
+    if (txDepth > 0) return fn(...args);
+    db.exec('BEGIN IMMEDIATE');
+    txDepth++;
+    try {
+      const result = fn(...args);
+      db.exec('COMMIT');
+      return result;
+    } catch (err) {
+      db.exec('ROLLBACK');
+      throw err;
+    } finally {
+      txDepth--;
+    }
+  };
+}
+
+/** True if err is a UNIQUE / PRIMARY KEY constraint violation. */
+function isUniqueViolation(err) {
+  return err && (err.errcode === 2067 || err.errcode === 1555 || /UNIQUE constraint failed/.test(err.message));
+}
 
 db.exec(`
 CREATE TABLE IF NOT EXISTS businesses (
@@ -147,4 +178,4 @@ const q = {
   deleteVotesForEvent: db.prepare('DELETE FROM votes WHERE event_id = ?'),
 };
 
-module.exports = { db, q, newStopCode, eventQuestions, QUESTION_KEYS, QUESTION_NAMES };
+module.exports = { db, q, transaction, isUniqueViolation, newStopCode, eventQuestions, QUESTION_KEYS, QUESTION_NAMES };

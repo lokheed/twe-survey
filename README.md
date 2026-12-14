@@ -4,7 +4,7 @@ A small web app for Theater West End's Wine Walk fundraiser. Each stop displays 
 scan it and rate the stop with 1–5 stars, with no app and no sign-up. TWE admins set up events and
 watch live results.
 
-- **Stack:** Node.js (≥ 20) + Express + SQLite (`better-sqlite3`), pages built on the server, almost no client JS.
+- **Stack:** Node.js (≥ 22.13) + Express + SQLite (Node's built-in `node:sqlite`, so nothing to compile), pages built on the server, almost no client JS.
 - **Footprint:** one Node process and one database file (`data/poll.db`). There's no separate database server.
 
 ## Screens
@@ -65,20 +65,21 @@ and `HOST=0.0.0.0`.
 
 ## Deployment (EC2, alongside other Node apps)
 
-1. Copy the code to the server and run `npm ci --omit=dev`. `better-sqlite3` downloads a prebuilt
-   binary for Linux x64/arm64; if none matches, install `build-essential python3` first.
+1. Clone the repo on the server and run `npm ci --omit=dev`. There are no native modules, so no
+   compilers are needed.
 2. Create `.env` from `.env.example`:
    - `PORT`: a port not used by your other apps
-   - `BASE_URL=https://twe-poll.mialokconsulting.com`
+   - `BASE_URL=https://twe-survey.mialokconsulting.com`
    - `ADMIN_PASSWORD_HASH=`: generate with `npm run hash-password -- "a strong password"`
    - `NODE_ENV=production`
-3. Run it with PM2: `pm2 start server.js --name twe-poll && pm2 save`
+3. Run it with PM2: `pm2 start npm --name twe-survey -- start && pm2 save`. The npm `start` script hides
+   Node 22's one-line "SQLite is experimental" warning.
 4. nginx server block (your wildcard cert already covers the subdomain):
 
    ```nginx
    server {
      listen 443 ssl http2;
-     server_name twe-poll.mialokconsulting.com;
+     server_name twe-survey.mialokconsulting.com;
      # ssl_certificate / ssl_certificate_key: your wildcard cert
      location / {
        proxy_pass http://127.0.0.1:3100;

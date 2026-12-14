@@ -1,6 +1,6 @@
 'use strict';
 const express = require('express');
-const { q, eventQuestions } = require('../db');
+const { q, eventQuestions, isUniqueViolation } = require('../db');
 const { votingState } = require('../time');
 const { ensureDeviceId, isUuid, privacyHash, rateLimiter } = require('../security');
 const views = require('../views/vote');
@@ -108,7 +108,7 @@ router.post('/v/:code', express.urlencoded({ extended: false, limit: '4kb' }), (
       fp_hash: fp ? privacyHash(fp) : null,
     });
   } catch (err) {
-    if (err.code !== 'SQLITE_CONSTRAINT_UNIQUE') throw err; // double-tap race: already recorded
+    if (!isUniqueViolation(err)) throw err; // double-tap race: already recorded
   }
   // Post/Redirect/Get so a refresh doesn't resubmit.
   res.redirect(303, `/v/${stop.code}?done=1`);
