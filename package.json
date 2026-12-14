@@ -1,0 +1,22 @@
+{
+  "name": "twe-wine-walk-poll",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Theater West End Wine Walk rating poll",
+  "main": "server.js",
+  "type": "commonjs",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "test": "node --test \"test/*.test.js\"",
+    "hash-password": "node scripts/hash-password.js"
+  },
+  "dependencies": {
+    "better-sqlite3": "^13.2.0",
+    "express": "^5.3.0",
+    "qrcode": "^1.5.4"
+  }
+}

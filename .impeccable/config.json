@@ -1,0 +1,14 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "overused-font",
+        "value": "montserrat",
+        "createdAt": "2026-12-13T22:58:06.573Z",
+        "reason": "user confirmed: asked to use Montserrat as stand-in for TWE's Proxima Nova"
+      }
+    ]
+  }
+}
